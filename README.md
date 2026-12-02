@@ -48,7 +48,8 @@ Secrets from the original:
 1. `re/tools/sit5.py` + `arsenic.py` unpack the StuffIt 5 archive, including StuffIt's "Arsenic" (method 15) compression.
 2. `rsrc.py`, `imgs.py`, `snd.py`, `atlas.py` decode the resource fork: 1,072 `cicn` sprites → `public/assets/sprites.png`, 77 `PICT`s → `public/assets/pict/*.png`, `snd ` resources (including IMA4 ADPCM) → WAV.
 3. `pef.py`, `loader.py`, `ppc.py`, `annot.py` unpack the PEF code fragment and disassemble it. The compiler left function names in, and the tools annotate globals and Toolbox calls.
-4. `re/specs/*.md` document the engine, controls, AI, game flow and all 48 special moves, with addresses in the original code.
+4. `re/tools/icons.py` + `card.py` build the favicon (the original app icon), Apple touch icon and social card.
+5. `re/specs/*.md` document the engine, controls, AI, game flow and all 48 special moves, with addresses in the original code.
 
 ## Code map (`src/game`)
 
