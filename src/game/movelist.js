@@ -22,9 +22,15 @@ function rowsFor(ch) {
   return [...BASIC, ...COMBOS, ...sp];
 }
 
-export function openMoveList(ch) {
-  M.saved = { scene: G.scene, playMode: G.playMode, numPlayers: G.numPlayers, chosen: G.chosen.slice(), life: G.life.slice(), score: G.score.slice(), sfx: G.sfxVolume };
-  M.open = true; M.ch = ch; M.row = 8;
+// Everything the preview touches in the shared engine state. The preview's createPlayers/killAll
+// swap in fresh arrays, so keeping references to the old ones preserves a paused fight intact.
+const SAVED_KEYS = ['scene', 'playMode', 'numPlayers', 'chosen', 'life', 'score', 'sfxVolume', 'sprites', 'sparks', 'quakes',
+  'plats', 'elevator', 'cams', 'cam', 'camFollow', 'split', 'roundOver', 'tick'];
+
+export function openMoveList(ch, player = 0) {
+  M.saved = Object.fromEntries(SAVED_KEYS.map(k => [k, G[k]]));
+  M.saved.chosen = G.chosen.slice(); M.saved.life = G.life.slice(); M.saved.score = G.score.slice();
+  M.open = true; M.ch = ch; M.row = 8; M.p = player;
   G.sfxVolume = 0.35;
   snd(19);
   resetDemo();
@@ -32,8 +38,7 @@ export function openMoveList(ch) {
 export function closeMoveList() {
   if (!M.open) return;
   killAll();
-  Object.assign(G, { scene: M.saved.scene, playMode: M.saved.playMode, numPlayers: M.saved.numPlayers, chosen: M.saved.chosen, life: M.saved.life, score: M.saved.score, sfxVolume: M.saved.sfx });
-  G.plats = []; G.elevator = null;
+  Object.assign(G, M.saved);
   M.open = false;
   snd(16);
 }
@@ -144,12 +149,12 @@ function selectRow(r) { if (r !== M.row) { M.row = r; snd(18); resetDemo(); } }
 
 export function tickMoveList() {
   if (!M.open) return;
-  const up = wasPressed('ArrowUp') || KEYS[0][1].some(wasPressed);
-  const down = wasPressed('ArrowDown') || KEYS[0][3].some(wasPressed);
+  const up = wasPressed('ArrowUp') || KEYS[M.p][1].some(wasPressed);
+  const down = wasPressed('ArrowDown') || KEYS[M.p][3].some(wasPressed);
   if (up) selectRow((M.row + 11) % 12);
   if (down) selectRow((M.row + 1) % 12);
-  if (wasPressed('ArrowLeft') || KEYS[0][0].some(wasPressed)) changeChar(-1);
-  if (wasPressed('ArrowRight') || KEYS[0][2].some(wasPressed)) changeChar(1);
+  if (wasPressed('ArrowLeft') || KEYS[M.p][0].some(wasPressed)) changeChar(-1);
+  if (wasPressed('ArrowRight') || KEYS[M.p][2].some(wasPressed)) changeChar(1);
   if (wasPressed('Escape') || wasPressed('KeyM') || wasPressed('Enter') || wasPressed('NumpadEnter')) return closeMoveList();
   if (mouse.clicked) {
     if (inRect(592, 10, 628, 40)) return closeMoveList();
@@ -189,7 +194,7 @@ export function renderMoveList(g) {
   wrap(g, row.desc, BOX.x, BOX.y + BOX.h + 44, BOX.w, 16, { size: 11, color: '#f0d0d0', bold: false });
   if (row.mirror) text(g, '◀ ▶ can be entered in either direction', BOX.x, 410, { size: 10, color: '#c88', bold: false });
   // legend with the player's actual keys
-  const k = i => keyLabel(KEYS[0][i][0]);
-  text(g, `P1 keys:  ◀ ${k(0)}   ▶ ${k(2)}   ▲ Jump ${k(1)}   P Punch ${k(3)}   K Kick ${k(4)}   U Uppercut ${k(5)}   S Spin ${k(6)}`, 320, 438, { size: 10, align: 'center', color: '#e88', bold: false });
+  const k = i => keyLabel(KEYS[M.p][i][0]);
+  text(g, `P${M.p + 1} keys:  ◀ ${k(0)}   ▶ ${k(2)}   ▲ Jump ${k(1)}   P Punch ${k(3)}   K Kick ${k(4)}   U Uppercut ${k(5)}   S Spin ${k(6)}`, 320, 438, { size: 10, align: 'center', color: '#e88', bold: false });
   text(g, '▲▼ choose move  •  ◀▶ change fighter  •  Esc / M close', 320, 458, { size: 10, align: 'center', color: '#a66', bold: false });
 }

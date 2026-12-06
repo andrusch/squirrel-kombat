@@ -460,11 +460,25 @@ const Fight = {
     go(Ladder);
   },
   tick() {
+    if (isMoveListOpen()) { tickMoveList(); return; }      // Esc/M close the list, back to the paused fight
+    if (fightState.paused) {
+      const who = wasPressed('KeyM') ? 0 : wasPressed('KeyN') && G.numPlayers === 2 ? 1 : -1;
+      const s = who >= 0 && G.sprites[who];
+      if (s && s.ch >= 0) { openMoveList(s.ch, who); return; }
+    }
     if (wasPressed('KeyP') || wasPressed('Pause')) togglePause();
     if (wasPressed('Escape')) { fightState.paused = false; G.paused = false; return go(Selection); }
     fightTick();
   },
-  render(g) { renderFight(g); },
+  render(g) {
+    renderFight(g);
+    if (isMoveListOpen()) { renderMoveList(g); drawCursor(g); return; }
+    if (fightState.paused) {
+      g.fillStyle = 'rgba(0,0,0,0.8)'; g.fillRect(220, 268, 200, G.numPlayers === 2 ? 38 : 22);
+      text(g, 'M: move list' + (G.numPlayers === 2 ? ' (P1)' : ''), 320, 284, { size: 12, align: 'center' });
+      if (G.numPlayers === 2) text(g, 'N: move list (P2)', 320, 300, { size: 12, align: 'center' });
+    }
+  },
 };
 
 // ================= WIN SCREEN (DoWinScreen) =================
