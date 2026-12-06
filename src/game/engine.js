@@ -9,7 +9,7 @@ export const rand = n => (n <= 0 ? 0 : Math.floor(Math.random() * n));
 export const rand1 = n => rand(n) + 1;
 
 // ---------- sound indices (sPlaySound(i) -> 'snd ' 128+i) ----------
-export const playSound = (i, v) => playSnd(128 + i, v);
+export const playSound = (i, v = 1) => playSnd(128 + i, v * (G.sfxVolume ?? 1));
 
 // ---------- global game state ----------
 export const G = {

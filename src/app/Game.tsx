@@ -13,7 +13,7 @@ export default function Game() {
     let cancelled = false;
 
     const fit = () => {
-      const s = Math.max(1, Math.min(window.innerWidth / 640, window.innerHeight / 480));
+      const s = Math.min(window.innerWidth / 640, window.innerHeight / 480); // shrink on small windows, grow on large
       canvas.style.width = `${Math.floor(640 * s)}px`;
       canvas.style.height = `${Math.floor(480 * s)}px`;
     };

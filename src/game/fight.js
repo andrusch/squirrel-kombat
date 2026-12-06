@@ -134,12 +134,8 @@ export function updateCameras() {
 }
 
 // ---------- tick ----------
-export function fightTick(keys) {
-  if (F.paused) return;
-  G.tick++;
-  for (let i = 0; i < G.numPlayers; i++) { const s = S(i); if (s && s.inUse && s.isPlayer && !s.isDummy) playerInput(s); }
-  hooks.ambient && hooks.ambient();
-  updateCameras();
+// One pass of sHandleSprites + quakes + sparks (also used by the move-list preview).
+export function stepSprites() {
   const late = [];
   for (let i = 0; i < G.sprites.length; i++) {
     const s = G.sprites[i];
@@ -150,6 +146,15 @@ export function fightTick(keys) {
   for (const s of late) if (s.inUse) s.proc(s);
   handleQuakes();
   handleSparks();
+}
+
+export function fightTick() {
+  if (F.paused) return;
+  G.tick++;
+  for (let i = 0; i < G.numPlayers; i++) { const s = S(i); if (s && s.inUse && s.isPlayer && !s.isDummy) playerInput(s); }
+  hooks.ambient && hooks.ambient();
+  updateCameras();
+  stepSprites();
   // timer
   if (F.showTime && F.timeLeft !== -666 && G.playMode !== 1 && !G.roundOver) {
     F.timeLeft = Math.max(0, F.timeLeft - 1);

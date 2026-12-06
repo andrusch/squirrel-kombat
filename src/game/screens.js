@@ -6,6 +6,7 @@ import { CHARS, KEYS, DEFAULT_KEYS, setKeys } from './player.js';
 import { wasPressed, pressedList, mouse, inRect, keyLabel, anyPressed } from './input.js';
 import { SCENES, startMatch, fightTick, renderFight, togglePause, fightState, drawStrip } from './fight.js';
 import { STORY, CREDITS, HINTS, DEFAULT_NAMES } from './strings.js';
+import { openMoveList, tickMoveList, renderMoveList, isMoveListOpen } from './movelist.js';
 
 const snd = i => playSnd(128 + i);
 const FONT = 'Geneva, Verdana, sans-serif';
@@ -298,6 +299,8 @@ const KeysScreen = {
 
 // ================= CHARACTER SELECTION =================
 const cellRect = i => i < 5 ? [163 + 70 * i, 194] : i < 11 ? [114 + 70 * (i - 5), 286] : [272, 378];
+const badgeRect = i => { const [x, y] = cellRect(i); return [x + 30, y - 12, x + 46, y + 4]; };
+const MOVES_BTN = [240, 88, 336, 106];
 export const Selection = {
   enter() {
     snd(15);
@@ -318,6 +321,12 @@ export const Selection = {
     G.chosen[p] = (G.chosen[p] + d + G.numChars) % G.numChars; snd(18);
   },
   tick() {
+    if (isMoveListOpen()) { tickMoveList(); return; }
+    if (wasPressed('KeyM')) { openMoveList(G.chosen[0]); return; }
+    if (mouse.clicked) {
+      if (inRect(...MOVES_BTN)) { openMoveList(G.chosen[0]); return; }
+      for (let i = 0; i < G.numChars; i++) if (inRect(...badgeRect(i))) { openMoveList(i); return; }
+    }
     this.ok.tick(); this.cancel.tick();
     this.modes.forEach((b, i) => { if (i === 3 && G.numPlayers === 1) { b.ty = -40; if (G.playMode === 3) G.playMode = 2; } else b.ty = 16 + i * 48; b.tick(); b.selected = G.playMode === i; });
     const l = this.labels;
@@ -356,9 +365,24 @@ export const Selection = {
     text(g, CHARS[G.chosen[0]].name.toUpperCase(), 288, 64, { size: 11, align: 'center' });
     if (G.numPlayers === 2) text(g, CHARS[G.chosen[1]].name.toUpperCase(), 352, 78, { size: 11, align: 'center', color: '#3c3' });
     for (const b of [...this.modes, this.ok, this.cancel]) b.render(g);
-    const tip = G.numPlayers === 1 ? 'P1: A / D to choose  •  Return to fight' : 'P1: A / D   P2: Num4 / Num6 (or J / L)';
+    // move-list badges and button
+    for (let i = 0; i < G.numChars; i++) {
+      const [l, t] = badgeRect(i), hov = inRect(...badgeRect(i));
+      g.fillStyle = hov ? '#ffcc33' : '#b00000'; g.beginPath(); g.arc(l + 8, t + 8, 7.5, 0, 7); g.fill();
+      g.strokeStyle = '#000'; g.stroke();
+      text(g, '?', l + 8, t + 12, { size: 11, align: 'center', color: hov ? '#000' : '#fff' });
+    }
+    {
+      const [l, t, r, b] = MOVES_BTN, hov = inRect(...MOVES_BTN);
+      g.fillStyle = hov ? '#a00000' : '#400000'; g.fillRect(l, t, r - l, b - t);
+      g.strokeStyle = '#ff3030'; g.strokeRect(l + 0.5, t + 0.5, r - l - 1, b - t - 1);
+      text(g, 'MOVE LIST (M)', (l + r) / 2, t + 13, { size: 10, align: 'center', color: hov ? '#fff' : '#ff6060' });
+    }
+    const tip = G.numPlayers === 1 ? 'P1: A / D to choose  •  ? or M: move list  •  Return to fight' : 'P1: A / D   P2: Num4 / Num6 (or J / L)   •   ? or M: move list';
     text(g, tip, 320, 470, { size: 10, align: 'center', bold: false, color: '#f88' });
-    drawUISparks(g); drawCursor(g);
+    drawUISparks(g);
+    renderMoveList(g);
+    drawCursor(g);
   },
 };
 
