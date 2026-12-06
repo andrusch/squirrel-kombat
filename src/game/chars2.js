@@ -217,6 +217,7 @@ function handlePhil(me, opp) {
       if (me.info[7] > 15) { me.action2 = 2; opp.action1 = 2; }
       if (detect(opp.rect, me.rect, 2, 2, 2, 2)) { me.info[5] = 1; me.info[7] = 0; }
     } else if (me.info[5] === 1) {
+      if (isDead(opp)) { opp.visible = true; opp.hiddenBy = undefined; me.action2 = 2; return; }   // don't revive
       me.delay = 4;
       opp.rect = R32(me.rect); opp.visible = false; opp.hiddenBy = me.slot;
       if (++me.counter > 4) { me.a = ((me.a || 0) + 1) % 2; me.counter = 0; }
@@ -326,6 +327,7 @@ function handleBodyPart(p) { offset(p.rect, p.vx, p.vy); p.vy++; anim(p, 2, 4); 
 function handleHead(h) {
   offset(h.rect, h.vx, h.vy); h.vy++; anim(h, 2, 4); bloodTrail(h);
   const o = owner(h);
+  if (o && o.action2 === 17) { kill(h); return; }   // owner KO'd: player.js puts them back on the floor
   if (o) o.rect = R(h.rect.l, 1000, h.rect.l + 32, 1032);
   if (h.rect.t > 1500 || !o) {
     kill(h);
@@ -333,7 +335,7 @@ function handleHead(h) {
   }
 }
 function handleFake(f) {
-  const o = owner(f); if (!o) return kill(f);
+  const o = owner(f); if (!o || o.action2 === 17) return kill(f);   // never revive a KO'd Corpse
   f.dir = o.dir; f.frame = f.dir; offset(f.rect, 0, -1);
   o.rect = R(f.rect.l, 1000, f.rect.r, 1032);
   if (f.rect.b <= WORLD_H) { o.rect = R32(f.rect); o.action2 = 2; o.action1 = 2; o.hidden = false; o.visible = true; kill(f); }

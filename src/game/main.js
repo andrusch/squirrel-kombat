@@ -6,6 +6,7 @@ import { G } from './engine.js';
 import { go, tick, render, Boot, initPrefs, debugFight } from './screens.js';
 import { doSpecialMove } from './player.js';
 import { KEYS } from './player.js';
+import { fightState } from './fight.js';
 
 const TICK_MS = 1000 / 30;
 
@@ -19,7 +20,7 @@ export async function start(canvas, onProgress) {
   initPrefs();
   setGameKeys(KEYS.flat(2));
   canvas.focus();
-  if (process.env.NODE_ENV !== 'production') { window.__G = G; window.__sk = { debugFight, doSpecialMove, tick }; }
+  if (process.env.NODE_ENV !== 'production') { window.__G = G; window.__sk = { debugFight, doSpecialMove, tick, fightState }; }
   go(Boot);
 
   let raf = 0, last = performance.now(), acc = 0;

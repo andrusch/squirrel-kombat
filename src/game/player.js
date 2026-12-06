@@ -324,10 +324,28 @@ export function handleDummy(me) {
   me.info[5] = me.frame;
 }
 
+// A fighter can be KO'd while hidden (Corpse's Body Explode, Ninja's Decoy), e.g. by the round
+// timer. Put them back on the floor and drop their helper sprites so the normal death runs.
+const HIDDEN_HELPERS = [981, 985, 989, 1006, 480]; // Corpse head / limbs / rising body, Ninja decoy
+function unhideForDeath(me) {
+  me.hidden = false; me.visible = true; me.alpha = 1;
+  G.camFollow[me.slot] = -1;
+  let x = me.rect.l;
+  for (const s of G.sprites) {
+    if (!s || !s.inUse || s.owner !== me.slot || !HIDDEN_HELPERS.includes(s.picID)) continue;
+    if (s.picID === 1006 || s.picID === 480 || s.picID === 981) x = s.rect.l;
+    s.inUse = false;
+  }
+  if (!(x >= 0 && x <= WORLD_W - 32)) x = (WORLD_W - 32) / 2;
+  me.rect = { l: x, t: 736, r: x + 32, b: 768 };
+  me.vx = me.vy = 0; me.action1 = 2; me.info[6] = 0;
+}
+
 // ---------- full per-tick character handler (HandleEd etc.) ----------
 export function handleCharacter(me) {
   if (me.isDummy) { handleDummy(me); return; }
   const opp = getOpp(me);
+  if (me.hidden && me.action2 === 17) unhideForDeath(me);   // KO'd (e.g. time-out) while off the field
   if (me.hidden) {                                  // Ninja decoy / Corpse body-explode: off the field
     const sp = hooks.handleSpecial[me.ch];
     if (sp) sp(me, opp);
