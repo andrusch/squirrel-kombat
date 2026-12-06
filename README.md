@@ -34,7 +34,7 @@ No environment variables or services are needed. Preferences, key bindings and h
 | Uppercut | Space | Num 0 (or /) |
 | Spin kick | Q | Num 7 (or U) |
 
-P pauses, Esc returns to character select.
+P pauses, Esc returns to character select. While paused, M opens your fighter's move list (N for player 2). On character select, click a fighter's ? badge or press M for the same list.
 
 Combos: Uppercut→Punch = Throw, Uppercut→Jump = Power Slam, Jump→Kick = Flying Side Kick, Jump→Spin = Jump Spin Kick.
 Special moves are 3–5 key sequences per fighter (see `re/specs/input.md`). Left/right in a sequence work in either direction.
