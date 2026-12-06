@@ -34,6 +34,7 @@ export function hitC(opp, kx, ky, d) {
   opp.info[2] = 0;
 }
 export function freeze(t, ticks) {
+  if (t.action2 === 17) return;          // never freeze (and so revive) a KO'd fighter
   t.info[4] = t.frame; t.info[2] = 0; t.action1 = 18; t.action2 = 2; t.info[7] = ticks;
   if (t.isDummy) t.info[4] = 0;
 }
