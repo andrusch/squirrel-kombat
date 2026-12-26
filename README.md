@@ -67,7 +67,7 @@ Secrets from the original:
 
 ## Adding a fighter
 
-1. **Art**: add a recolor to `tools/recolor.mjs` and run `node tools/recolor.mjs`, or draw your own `public/assets/fighters/<name>.png` + `.json`. A sheet has 60 body frames (plus any for specials) in the same order as the original fighters, two portraits (`5000 + n`, `6000 + n`) and a KO'd portrait (`1151 + n`), where `n` is the fighter's index in `CHARS`. Add the name to `FIGHTER_SHEETS` in `assets.js`.
+1. **Art**: add a recolor to `tools/recolor.mjs` and run `node tools/recolor.mjs`, or get new art drawn. [`docs/character-art`](docs/character-art/README.md) has a brief to give an AI artist, a pose reference, and the import steps (`tools/import-art.mjs`). Add the name to `FIGHTER_SHEETS` in `assets.js`.
 2. **Stats**: add a line to `CHARS` in `player.js`, and an index constant next to `VOLT`.
 3. **Specials**: add four moves and a handler in `chars3.js`.
 4. **Computer opponent and move list**: add a row to `AVAIL` in `ai.js` and to `SPECIAL_DESC` in `moves.js`.
