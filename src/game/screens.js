@@ -2,7 +2,7 @@
 // OpenSceneSelector, OpenTournamentScreen, DoWinScreen, high scores, credits).
 import { A, drawCicn, drawPict, playSound as playSnd, playMusic, setSoundPrefs } from './assets.js';
 import { G, rand, rand1 } from './engine.js';
-import { CHARS, KEYS, DEFAULT_KEYS, setKeys } from './player.js';
+import { CHARS, KEYS, DEFAULT_KEYS, setKeys, MUSKRAT, roster } from './player.js';
 import { wasPressed, pressedList, mouse, inRect, keyLabel, anyPressed } from './input.js';
 import { SCENES, startMatch, fightTick, renderFight, togglePause, fightState, drawStrip } from './fight.js';
 import { STORY, CREDITS, HINTS, DEFAULT_NAMES } from './strings.js';
@@ -161,7 +161,7 @@ export const Title = {
     }
     // fly kickers
     if (rand(9000) > 8900 || this.kickers.length < 3) {
-      const ch = rand(12), two = rand(2), c = CHARS[ch];
+      const ch = rand(CHARS.length), two = rand(2), c = CHARS[ch];
       let k;
       if (rand(2)) { const left = rand(2); k = { x: left ? -32 : 640, y: 75 + rand(305), vx: (left ? 1 : -1) * (two ? 5 : 10), vy: -19 }; }
       else k = { x: rand(540), y: 480, vx: (rand(2) ? 1 : -1) * (two ? 5 : 10), vy: -19 };
@@ -298,13 +298,19 @@ const KeysScreen = {
 };
 
 // ================= CHARACTER SELECTION =================
-const cellRect = i => i < 5 ? [163 + 70 * i, 194] : i < 11 ? [114 + 70 * (i - 5), 286] : [272, 378];
+// The first 11 portraits are painted into the background; everyone else shares a centred third row.
+const extras = () => roster().filter(i => i >= 11);
+const cellRect = i => {
+  if (i < 5) return [163 + 70 * i, 194];
+  if (i < 11) return [114 + 70 * (i - 5), 286];
+  const ex = extras();
+  return [272 + 140 * (ex.indexOf(i) - (ex.length - 1) / 2), 378];
+};
 const badgeRect = i => { const [x, y] = cellRect(i); return [x + 30, y - 12, x + 46, y + 4]; };
 const MOVES_BTN = [240, 88, 336, 106];
 export const Selection = {
   enter() {
     snd(15);
-    G.numChars = G.numChars || 11;
     this.ok = new PictButton(129, 508, 479, 416, 8, () => this.start());
     this.cancel = new PictButton(146, 32, 479, 416, 8, () => go(Title));
     this.modes = [147, 148, 149, 150].map((pict, i) => new PictButton(pict, 508, -31, 16 + i * 48, 4 + 4 * i, () => { G.playMode = i; }));
@@ -313,19 +319,21 @@ export const Selection = {
     if (G.playMode === undefined || (G.playMode === 3 && G.numPlayers === 1)) G.playMode = 2;
   },
   start() {
-    if (G.numPlayers === 1 && G.playMode !== 2) G.chosen[1] = rand(G.numChars);
-    if (G.numPlayers === 2 && G.playMode === 3) { G.chosen[2] = rand(G.numChars); G.chosen[3] = rand(G.numChars); }
+    const list = roster(), pick = () => list[rand(list.length)];
+    if (G.numPlayers === 1 && G.playMode !== 2) G.chosen[1] = pick();
+    if (G.numPlayers === 2 && G.playMode === 3) { G.chosen[2] = pick(); G.chosen[3] = pick(); }
     if (G.playMode === 2) { initTournament(); go(Ladder); } else go(SceneSelect);
   },
   move(p, d) {
-    G.chosen[p] = (G.chosen[p] + d + G.numChars) % G.numChars; snd(18);
+    const list = roster();
+    G.chosen[p] = list[(list.indexOf(G.chosen[p]) + d + list.length) % list.length]; snd(18);
   },
   tick() {
     if (isMoveListOpen()) { tickMoveList(); return; }
     if (wasPressed('KeyM')) { openMoveList(G.chosen[0]); return; }
     if (mouse.clicked) {
       if (inRect(...MOVES_BTN)) { openMoveList(G.chosen[0]); return; }
-      for (let i = 0; i < G.numChars; i++) if (inRect(...badgeRect(i))) { openMoveList(i); return; }
+      for (const i of roster()) if (inRect(...badgeRect(i))) { openMoveList(i); return; }
     }
     this.ok.tick(); this.cancel.tick();
     this.modes.forEach((b, i) => { if (i === 3 && G.numPlayers === 1) { b.ty = -40; if (G.playMode === 3) G.playMode = 2; } else b.ty = 16 + i * 48; b.tick(); b.selected = G.playMode === i; });
@@ -338,7 +346,7 @@ export const Selection = {
       if (KEYS[p][0].some(k => wasPressed(k))) { this.move(p, -1); this.rep[p] = 3; }
       if (KEYS[p][2].some(k => wasPressed(k))) { this.move(p, 1); this.rep[p] = 3; }
     }
-    if (G.numPlayers === 1 && mouse.clicked) for (let i = 0; i < G.numChars; i++) {
+    if (G.numPlayers === 1 && mouse.clicked) for (const i of roster()) {
       const [x, y] = cellRect(i);
       if (inRect(x - 20, y - 4, x + 52, y + 64)) { G.chosen[0] = i; snd(18); }
     }
@@ -347,7 +355,7 @@ export const Selection = {
       const idx = KEYS[0].findIndex(ks => ks.includes(k));
       if (idx < 0 || this.secret[this.secret.length - 1] === idx) continue;
       this.secret.push(idx); if (this.secret.length > 6) this.secret.shift();
-      if (G.numChars === 11 && this.secret.join() === '0,1,2,3,5,6') { G.numChars = 12; const [x, y] = cellRect(11); for (let i = 0; i < 4; i++) uiSparks(x + 16, y + 16, 12, '#ffcc00'); snd(17); }
+      if (!G.muskratUnlocked && this.secret.join() === '0,1,2,3,5,6') { G.muskratUnlocked = true; const [x, y] = cellRect(MUSKRAT); for (let i = 0; i < 4; i++) uiSparks(x + 16, y + 16, 12, '#ffcc00'); snd(17); }
     }
     for (const b of this.bounce) { b.x += b.v; if (b.x <= 272 || b.x >= 336) b.v = -b.v; }
     if (wasPressed('Enter') || wasPressed('NumpadEnter')) { snd(16); this.start(); }
@@ -355,7 +363,11 @@ export const Selection = {
   },
   render(g) {
     drawPict(g, 4000);
-    if (G.numChars === 12) { const [x, y] = cellRect(11); drawCicn(g, 1008, x, y); text(g, 'MILITARY MUSKRAT', x + 16, y + 48, { size: 11, align: 'center' }); }
+    for (const i of extras()) {
+      const [x, y] = cellRect(i);
+      g.save(); g.shadowColor = '#ff0000'; g.shadowBlur = 6; drawCicn(g, CHARS[i].pic, x, y); g.restore();   // same red glow as the painted portraits
+      text(g, CHARS[i].name.toUpperCase(), x + 16, y + 48, { size: 11, align: 'center' });
+    }
     const fr = (p, pic) => { const [x, y] = cellRect(G.chosen[p]); drawCicn(g, pic, x - 2 + (p ? 2 : 0), y - 4 + (p ? 2 : 0)); };
     fr(0, 2000); if (G.numPlayers === 2) fr(1, 2001);
     drawCicn(g, G.numPlayers === 1 ? 2003 : 2002, 32, this.labels.p1.y);
@@ -366,7 +378,7 @@ export const Selection = {
     if (G.numPlayers === 2) text(g, CHARS[G.chosen[1]].name.toUpperCase(), 352, 78, { size: 11, align: 'center', color: '#3c3' });
     for (const b of [...this.modes, this.ok, this.cancel]) b.render(g);
     // move-list badges and button
-    for (let i = 0; i < G.numChars; i++) {
+    for (const i of roster()) {
       const [l, t] = badgeRect(i), hov = inRect(...badgeRect(i));
       g.fillStyle = hov ? '#ffcc33' : '#b00000'; g.beginPath(); g.arc(l + 8, t + 8, 7.5, 0, 7); g.fill();
       g.strokeStyle = '#000'; g.stroke();
@@ -406,9 +418,10 @@ const SceneSelect = {
 // ================= TOURNAMENT =================
 const T = { opp: [], place: 0 };
 function initTournament() {
-  const used = new Set(); T.opp = [];
-  while (T.opp.length < 11) { const c = rand(11); if (!used.has(c)) { used.add(c); T.opp.push(c); } }
-  T.opp.push(11); T.place = 0; G.score = [0, 0, 0, 0];
+  // everyone once in random order, with Military Muskrat always last
+  const pool = [...CHARS.keys()].filter(i => i !== MUSKRAT); T.opp = [];
+  while (pool.length) T.opp.push(pool.splice(rand(pool.length), 1)[0]);
+  T.opp.push(MUSKRAT); T.place = 0; G.score = [0, 0, 0, 0];
 }
 const Ladder = {
   enter() {
@@ -428,14 +441,14 @@ const Ladder = {
     const py = oppY(T.place) + 48 - this.anim * 4;
     const camY = Math.max(0, Math.min(768 - 480, py - 240)), camX = 384 - 320 + 16 - 48;
     drawPict(g, 5000, -camX, -camY);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < T.opp.length; i++) {
       const pic = i < T.place ? 1151 + T.opp[i] : 6000 + T.opp[i];
       drawCicn(g, pic, 368 - camX, oppY(i) - camY);
     }
     const px = 368 - 48 - camX;
     if (G.numPlayers === 2) drawCicn(g, 5000 + G.chosen[1], px + 5, py - camY + 5);
     drawCicn(g, 5000 + G.chosen[0], px - (G.numPlayers === 2 ? 5 : 0), py - camY - (G.numPlayers === 2 ? 5 : 0));
-    text(g, `TOURNAMENT — MATCH ${T.place + 1} OF 12`, 320, 30, { size: 16, align: 'center' });
+    text(g, `TOURNAMENT — MATCH ${T.place + 1} OF ${T.opp.length}`, 320, 30, { size: 16, align: 'center' });
     text(g, `vs ${CHARS[T.opp[T.place]].name.toUpperCase()}`, 320, 52, { size: 13, align: 'center', color: '#ffcc00' });
   },
 };
@@ -456,7 +469,7 @@ const Fight = {
     if (G.playMode !== 2) return go(Selection);
     if (humanLost) return go(EnterScore, Selection);
     T.place++;
-    if (T.place >= 12) return go(WinScreen);
+    if (T.place >= T.opp.length) return go(WinScreen);
     go(Ladder);
   },
   tick() {

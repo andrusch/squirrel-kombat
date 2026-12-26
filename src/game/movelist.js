@@ -2,7 +2,7 @@
 // specials with their key sequences, plus a live preview that runs the real game engine
 // (practice mode, Field arena) and loops the selected move against the dummy.
 import { G, R, killAll, onSurface } from './engine.js';
-import { CHARS, KEYS, hooks, doSpecialMove } from './player.js';
+import { CHARS, KEYS, roster, hooks, doSpecialMove } from './player.js';
 import { createPlayers, stepSprites } from './fight.js';
 import { drawCicn, drawPict, playSound as playSnd } from './assets.js';
 import { wasPressed, mouse, inRect, keyLabel } from './input.js';
@@ -151,7 +151,8 @@ const rowY = i => SECTIONS[Math.floor(i / 4)][1] + 20 + (i % 4) * ROW_H;
 const rowRect = i => [20, rowY(i) - 15, 302, rowY(i) + 5];
 
 function changeChar(d) {
-  M.ch = (M.ch + d + G.numChars) % G.numChars; snd(18); resetDemo();
+  const list = roster();
+  M.ch = list[(list.indexOf(M.ch) + d + list.length) % list.length]; snd(18); resetDemo();
 }
 function selectPlayer(p) { if (p !== M.p) { M.p = p; snd(16); } }
 function selectRow(r) { if (r !== M.row) { M.row = r; snd(18); resetDemo(); } }

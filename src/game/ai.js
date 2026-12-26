@@ -1,6 +1,6 @@
 // Computer opponent, ported from HandleAI / SetPercents / InitSpecialMoves / EvalSpecialMove.
 import { G, rand, detect, onSurface, countType, WORLD_W } from './engine.js';
-import { hooks, doSpecialMove, SUPER, GEORGE, SPEEDY, INVISIBLE } from './player.js';
+import { hooks, doSpecialMove, SUPER, GEORGE, SPEEDY, INVISIBLE, VOLT } from './player.js';
 
 const PERCENTS = [[25, 25, 50, 75], [30, 25, 45, 50], [50, 20, 30, 30]]; // easy, medium, hard
 // avail[char][lvl][move]
@@ -17,6 +17,7 @@ const AVAIL = [
   [[0, 0, 1, 1], [1, 0, 0, 0], [1, 1, 0, 0]],
   [[1, 0, 1, 1], [0, 1, 0, 0], [1, 0, 1, 0]],
   [[1, 0, 1, 1], [0, 1, 0, 0], [0, 1, 0, 0]],
+  [[1, 1, 1, 1], [1, 0, 0, 1], [0, 1, 1, 1]],
 ];
 
 export function handleAI(me, opp) {
@@ -109,6 +110,7 @@ export function handleAI(me, opp) {
     if (rand(1500) > 1490) { me.goal = 0; me.action2 = 2; }
   }
   if (me.ch === SUPER && me.action2 === 14 && touching) { me.goal = 0; me.action1 = 2; me.action2 = 2; }
+  if (me.ch === VOLT && me.action2 === 14 && atEdge()) me.dir ^= 1;
   if (me.ch === SPEEDY && [13, 14, 15].includes(me.action2) && atEdge()) me.dir ^= 1;
 }
 

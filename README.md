@@ -57,11 +57,22 @@ Secrets from the original:
 |---|---|
 | `engine.js` | sprite table, rect collision, one-way platforms, sparks/blood, screen shake |
 | `player.js` | input, key-sequence recorder, the 12 basic/combo moves, hit-stun, freeze, death, dummy, damage and scoring |
-| `chars.js`, `chars2.js` | specials and projectiles for all 12 fighters |
+| `chars.js`, `chars2.js` | specials and projectiles for the 12 original fighters |
+| `chars3.js` | specials for new fighters (Volt) |
+| `moves.js`, `movelist.js` | move descriptions and the move-list screen |
 | `ai.js` | computer opponent and difficulty levels |
 | `ambient.js` | scene hazards: acorns, nest birds, snowballs, elevator, leaves, butterflies, flocks |
 | `fight.js` | rounds, timer, cameras (incl. split screen), HUD |
 | `screens.js` | intro, title, options, keys, character/scene select, tournament ladder, win screen, high scores, credits |
+
+## Adding a fighter
+
+1. **Art**: add a recolor to `tools/recolor.mjs` and run `node tools/recolor.mjs`, or draw your own `public/assets/fighters/<name>.png` + `.json`. A sheet has 60 body frames (plus any for specials) in the same order as the original fighters, two portraits (`5000 + n`, `6000 + n`) and a KO'd portrait (`1151 + n`), where `n` is the fighter's index in `CHARS`. Add the name to `FIGHTER_SHEETS` in `assets.js`.
+2. **Stats**: add a line to `CHARS` in `player.js`, and an index constant next to `VOLT`.
+3. **Specials**: add four moves and a handler in `chars3.js`.
+4. **Computer opponent and move list**: add a row to `AVAIL` in `ai.js` and to `SPECIAL_DESC` in `moves.js`.
+
+Character select and the tournament pick up new fighters automatically.
 
 ## Differences from the original
 
@@ -71,6 +82,7 @@ Secrets from the original:
   - Thrown objects knock the target away from the thrower instead of always to the left.
 - George can leave Drive By with kick, uppercut or spin. In the original only being hit ended it.
 - Player 2 gets laptop-friendly alternate keys.
-- All 5 arenas and all 11 fighters are available. The archive contains the registered copy, so the demo limits don't apply.
+- **Volt** is a new fighter: a recolored Speedy with specials remixed from Speedy, Mech and Ed. The tournament is 13 matches instead of 12 to include him.
+- All 5 arenas and all 11 original fighters are available. The archive contains the registered copy, so the demo limits don't apply.
 
 Squirrel Kombat © 1999 Monkey Farm Software. This is a fan preservation port.

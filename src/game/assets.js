@@ -1,13 +1,14 @@
 // Asset loading: sprite atlas (decoded 'cicn' resources), PICT backgrounds, 'snd ' sounds.
 export const A = {
   atlas: null,
-  frames: {},      // cicn id -> [x,y,w,h]
+  frames: {},      // cicn id -> [x,y,w,h] in the atlas, or [x,y,w,h,image] for a new fighter's own sheet
   picts: {},       // pict id -> HTMLImageElement
   sounds: {},      // snd id -> AudioBuffer
   ctx: null,       // AudioContext
 };
 
 const PICT_IDS = [128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,154,155,156,157,158,159,600,800,802,803,804,805,807,808,1000,3000,4000,5000,5128,5129,5130,5131,5132,5133,5134,5135,5136,5137,5138,5139,5140,7000,8000,9000,9910,9911,10000,10001,10002,10003,10004,10005,10006,10007,10008,11000,12000,13000,14000,15000];
+const FIGHTER_SHEETS = ['volt'];   // public/assets/fighters/<name>.png + .json
 const SND_IDS = [128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,150,1000];
 
 function loadImg(src) {
@@ -15,7 +16,7 @@ function loadImg(src) {
 }
 
 export async function loadAll(onProgress) {
-  const total = 2 + PICT_IDS.length + SND_IDS.length;
+  const total = 2 + FIGHTER_SHEETS.length + PICT_IDS.length + SND_IDS.length;
   let done = 0;
   const tick = () => onProgress && onProgress(++done / total);
   A.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -25,6 +26,11 @@ export async function loadAll(onProgress) {
   ]);
   A.atlas = atlas; A.frames = frames;
   await Promise.all([
+    ...FIGHTER_SHEETS.map(async name => {
+      const [img, fr] = await Promise.all([loadImg(`/assets/fighters/${name}.png`), fetch(`/assets/fighters/${name}.json`).then(r => r.json())]);
+      for (const id in fr) A.frames[id] = [...fr[id], img];
+      tick();
+    }),
     ...PICT_IDS.map(id => loadImg(`/assets/pict/${id}.png`).then(img => { A.picts[id] = img; tick(); })),
     ...SND_IDS.map(id => fetch(`/assets/snd/${id}.wav`).then(r => r.arrayBuffer())
       .then(b => A.ctx.decodeAudioData(b)).then(buf => { A.sounds[id] = buf; tick(); })
@@ -37,7 +43,7 @@ export function drawCicn(g, id, x, y, alpha = 1) {
   const f = A.frames[id];
   if (!f) return;
   if (alpha !== 1) { g.save(); g.globalAlpha = alpha; }
-  g.drawImage(A.atlas, f[0], f[1], f[2], f[3], Math.round(x), Math.round(y), f[2], f[3]);
+  g.drawImage(f[4] || A.atlas, f[0], f[1], f[2], f[3], Math.round(x), Math.round(y), f[2], f[3]);
   if (alpha !== 1) g.restore();
 }
 export function cicnSize(id) { const f = A.frames[id]; return f ? [f[2], f[3]] : [0, 0]; }
