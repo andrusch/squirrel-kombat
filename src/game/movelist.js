@@ -10,7 +10,10 @@ import { BASIC, COMBOS, SPECIAL_DESC } from './moves.js';
 
 const FONT = 'Geneva, Verdana, sans-serif';
 const snd = i => playSnd(128 + i);
-const KEY_GLYPH = ['◀', '▲', '▶', 'P', 'K', 'U', 'S'];
+const TABS = [[404, 18, 490, 40], [490, 18, 576, 40]];   // PLAYER 1 / PLAYER 2 toggle
+// Compact key names for the chips on the move rows; the legend spells them out in full.
+const CHIP_LABEL = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'LSh', ShiftRight: 'RSh', PageUp: 'PgU', PageDown: 'PgD', Backspace: 'Del', Enter: 'Ret', NumpadEnter: 'Ent' };
+const chipLabel = code => CHIP_LABEL[code] || (code.startsWith('Numpad') ? code.slice(6) : keyLabel(code));
 const BOX = { x: 318, y: 66, w: 300, h: 210 };
 const ROW_H = 22, SECTIONS = [['BASIC MOVES', 70], ['COMBOS', 182], ['SPECIAL MOVES', 294]];
 
@@ -116,10 +119,10 @@ function renderDemo(g) {
 }
 
 // ---------- UI ----------
-function text(g, s, x, y, { size = 12, color = '#ff2020', align = 'left', bold = true } = {}) {
+function text(g, s, x, y, { size = 12, color = '#ff2020', align = 'left', bold = true, max } = {}) {
   g.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; g.textAlign = align; g.textBaseline = 'alphabetic';
-  g.fillStyle = '#000'; g.fillText(s, x + 1, y + 1);
-  g.fillStyle = color; g.fillText(s, x, y);
+  g.fillStyle = '#000'; g.fillText(s, x + 1, y + 1, max);
+  g.fillStyle = color; g.fillText(s, x, y, max);
 }
 function wrap(g, s, x, y, w, lh, opts) {
   g.font = `${opts.bold ? 'bold ' : ''}${opts.size}px ${FONT}`;
@@ -130,14 +133,19 @@ function wrap(g, s, x, y, w, lh, opts) {
   }
   if (line) text(g, line, x, y, opts);
 }
+// Draws the keys player M.p presses, right-aligned; returns the left edge of the first chip.
 function chips(g, keys, xRight, y) {
-  let x = xRight - keys.length * 18;
-  for (const k of keys) {
-    g.fillStyle = '#300'; g.fillRect(x, y - 12, 16, 16);
-    g.strokeStyle = '#c00'; g.strokeRect(x + 0.5, y - 11.5, 15, 15);
-    text(g, KEY_GLYPH[k], x + 8, y + 1, { size: 10, align: 'center', color: k === 0 || k === 2 || k === 1 ? '#ffcc33' : '#ff5050' });
-    x += 18;
+  g.font = `bold 10px ${FONT}`;
+  const items = keys.map(k => { const label = chipLabel(KEYS[M.p][k][0]); return { k, label, w: Math.max(16, Math.ceil(g.measureText(label).width) + 6) }; });
+  const left = xRight - items.reduce((n, it) => n + it.w + 2, 0);
+  let x = left;
+  for (const { k, label, w } of items) {
+    g.fillStyle = '#300'; g.fillRect(x, y - 12, w, 16);
+    g.strokeStyle = '#c00'; g.strokeRect(x + 0.5, y - 11.5, w - 1, 15);
+    text(g, label, x + w / 2, y, { size: 10, align: 'center', color: k <= 2 ? '#ffcc33' : '#ff5050' });
+    x += w + 2;
   }
+  return left;
 }
 const rowY = i => SECTIONS[Math.floor(i / 4)][1] + 20 + (i % 4) * ROW_H;
 const rowRect = i => [20, rowY(i) - 15, 302, rowY(i) + 5];
@@ -145,18 +153,23 @@ const rowRect = i => [20, rowY(i) - 15, 302, rowY(i) + 5];
 function changeChar(d) {
   M.ch = (M.ch + d + G.numChars) % G.numChars; snd(18); resetDemo();
 }
+function selectPlayer(p) { if (p !== M.p) { M.p = p; snd(16); } }
 function selectRow(r) { if (r !== M.row) { M.row = r; snd(18); resetDemo(); } }
 
 export function tickMoveList() {
   if (!M.open) return;
-  const up = wasPressed('ArrowUp') || KEYS[M.p][1].some(wasPressed);
-  const down = wasPressed('ArrowDown') || KEYS[M.p][3].some(wasPressed);
+  // either player's keys work here, whichever player's bindings are being shown
+  const pressed = c => KEYS.some(pk => pk[c].some(wasPressed));
+  const up = wasPressed('ArrowUp') || pressed(1);
+  const down = wasPressed('ArrowDown') || pressed(3);
   if (up) selectRow((M.row + 11) % 12);
   if (down) selectRow((M.row + 1) % 12);
-  if (wasPressed('ArrowLeft') || KEYS[M.p][0].some(wasPressed)) changeChar(-1);
-  if (wasPressed('ArrowRight') || KEYS[M.p][2].some(wasPressed)) changeChar(1);
+  if (wasPressed('ArrowLeft') || pressed(0)) changeChar(-1);
+  if (wasPressed('ArrowRight') || pressed(2)) changeChar(1);
   if (wasPressed('Escape') || wasPressed('KeyM') || wasPressed('Enter') || wasPressed('NumpadEnter')) return closeMoveList();
+  if (wasPressed('KeyT')) selectPlayer(1 - M.p);
   if (mouse.clicked) {
+    TABS.forEach((r, p) => { if (inRect(...r)) selectPlayer(p); });
     if (inRect(592, 10, 628, 40)) return closeMoveList();
     if (inRect(M.ax - 4, 18, M.ax + 26, 48)) changeChar(-1);
     else if (inRect(M.ax + 34, 18, M.ax + 64, 48)) changeChar(1);
@@ -178,23 +191,31 @@ export function renderMoveList(g) {
   text(g, '◀', ax + 9, 39, { size: 16, align: 'center', color: '#ffcc33' }); text(g, '▶', ax + 49, 39, { size: 16, align: 'center', color: '#ffcc33' });
   text(g, `walk ${CHARS[ch].speed} px/tick`, 62, 54, { size: 10, color: '#c66', bold: false });
   text(g, '✕', 610, 34, { size: 18, align: 'center' });
+  TABS.forEach(([l, t, r, b], p) => {
+    const on = p === M.p, hov = inRect(l, t, r, b);
+    g.fillStyle = on ? '#b00000' : hov ? '#5a0000' : '#200000'; g.fillRect(l, t, r - l, b - t);
+    g.strokeStyle = '#ff3030'; g.strokeRect(l + 0.5, t + 0.5, r - l - 1, b - t - 1);
+    text(g, `PLAYER ${p + 1}`, (l + r) / 2, t + 15, { size: 11, align: 'center', color: on ? '#fff' : '#ff6060' });
+  });
   // move rows
   for (const [title, y] of SECTIONS) text(g, title, 22, y, { size: 11, color: '#ffcc33' });
   rows.forEach((r, i) => {
     const [l, t, rr, b] = rowRect(i), sel = i === M.row;
     if (sel) { g.fillStyle = '#5a0000'; g.fillRect(l, t, rr - l, b - t); }
     else if (inRect(l, t, rr, b)) { g.fillStyle = '#2a0000'; g.fillRect(l, t, rr - l, b - t); }
-    text(g, r.name, 28, rowY(i), { size: 11, color: sel ? '#fff' : '#ff6060', bold: sel });
-    chips(g, r.keys, 298, rowY(i));
+    const left = chips(g, r.keys, 300, rowY(i));
+    text(g, r.name, 28, rowY(i), { size: 11, color: sel ? '#fff' : '#ff6060', bold: sel, max: left - 34 });
   });
   // preview + description
   renderDemo(g);
   text(g, row.name.toUpperCase(), BOX.x, BOX.y + BOX.h + 24, { size: 14 });
   text(g, `Damage: ${row.dmg}`, BOX.x + BOX.w, BOX.y + BOX.h + 24, { size: 11, align: 'right', color: '#ffcc33', bold: false });
   wrap(g, row.desc, BOX.x, BOX.y + BOX.h + 44, BOX.w, 16, { size: 11, color: '#f0d0d0', bold: false });
-  if (row.mirror) text(g, '◀ ▶ can be entered in either direction', BOX.x, 410, { size: 10, color: '#c88', bold: false });
-  // legend with the player's actual keys
-  const k = i => keyLabel(KEYS[M.p][i][0]);
-  text(g, `P${M.p + 1} keys:  ◀ ${k(0)}   ▶ ${k(2)}   ▲ Jump ${k(1)}   P Punch ${k(3)}   K Kick ${k(4)}   U Uppercut ${k(5)}   S Spin ${k(6)}`, 320, 438, { size: 10, align: 'center', color: '#e88', bold: false });
-  text(g, '▲▼ choose move  •  ◀▶ change fighter  •  Esc / M close', 320, 458, { size: 10, align: 'center', color: '#a66', bold: false });
+  // legend: every key bound to each control for the player being shown
+  const k = i => KEYS[M.p][i].map(keyLabel).join(' or ');
+  if (row.mirror) text(g, 'Left and right can be swapped: either direction works', BOX.x, 404, { size: 10, color: '#c88', bold: false });
+  const legend = { size: 10, align: 'center', color: '#e88', bold: false, max: 610 };
+  text(g, `Left: ${k(0)}     Right: ${k(2)}     Jump: ${k(1)}`, 320, 424, legend);
+  text(g, `Punch: ${k(3)}     Kick: ${k(4)}     Uppercut: ${k(5)}     Spin Kick: ${k(6)}`, 320, 440, legend);
+  text(g, '▲▼ choose move  •  ◀▶ change fighter  •  T switch player  •  Esc / M close', 320, 460, { size: 10, align: 'center', color: '#a66', bold: false });
 }
