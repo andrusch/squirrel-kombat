@@ -90,4 +90,10 @@ export const SPECIAL_DESC = [
     ['Calls in an air strike: five bombs rain down on the opponent.', '15 per bomb'],
     ['Fires a homing missile.', '15'],
   ],
+  [ // Volt
+    ['Three spinning orbs fly out around Volt and come back. Best up close.', '10 per hit'],
+    ['Dashes straight through the opponent, knocking them away.', '7 per contact'],
+    ['An electric beam that stretches across the arena.', '25'],
+    ['Charges up, then reappears right behind the opponent.', '—'],
+  ],
 ];

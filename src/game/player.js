@@ -17,9 +17,13 @@ export const CHARS = [
   { name: 'Super Squirrel', pic: 847, n: 64, speed: 5 },
   { name: 'Corpse', pic: 915, n: 60, speed: 5 },
   { name: 'Military Muskrat', pic: 1008, n: 60, speed: 5 },
+  // new fighters (not in the original game); specials in chars3.js, art in public/assets/fighters
+  { name: 'Volt', pic: 1200, n: 62, speed: 6 },
 ];
 export const DUMMY = { name: 'Dummy', pic: 500, n: 4, speed: 4 };
-export const ED = 0, SPEEDY = 1, ICE = 2, INVISIBLE = 3, NINJA = 4, MECH = 5, KATHY = 6, GEORGE = 7, PHIL = 8, SUPER = 9, CORPSE = 10, MUSKRAT = 11;
+export const ED = 0, SPEEDY = 1, ICE = 2, INVISIBLE = 3, NINJA = 4, MECH = 5, KATHY = 6, GEORGE = 7, PHIL = 8, SUPER = 9, CORPSE = 10, MUSKRAT = 11, VOLT = 12;
+// Fighters that can be picked right now, in menu order: the secret Muskrat comes last, once unlocked.
+export const roster = () => [...CHARS.keys()].filter(i => i !== MUSKRAT).concat(G.muskratUnlocked ? MUSKRAT : []);
 
 // Hooks filled in by chars.js / ai.js / game.js (avoids circular imports)
 export const hooks = { specials: [], handleSpecial: [], ai: null, onRoundOver: null };

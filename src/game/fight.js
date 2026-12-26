@@ -5,10 +5,11 @@ import { CHARS, DUMMY, handleCharacter, playerInput, initKeyRecorder, hooks } fr
 import { drawCicn, drawPict, A } from './assets.js';
 import { install1 } from './chars.js';
 import { install2 } from './chars2.js';
+import { install3 } from './chars3.js';
 import { newSceneSprites } from './ambient.js';
 import './ai.js';
 
-install1(); install2();
+install1(); install2(); install3();
 
 export const SCENES = [
   { name: 'Forest', pict: 8000, preview: 10001, plats: [[0, 217, 413, 254], [624, 225, 1000, 247], [624, 95, 855, 129], [629, 319, 737, 332]] },

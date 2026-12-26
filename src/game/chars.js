@@ -43,7 +43,7 @@ export function proj(o, props) {
   return newSprite(Object.assign({ owner: o.slot, team: o.info[1], dir: o.dir, world: true, isProj: true }, props));
 }
 export const endSpecial = s => { s.action2 = s.rect.b < WORLD_H ? 3 : 2; s.vx = s.vy = 0; };
-const burst4 = (x, y) => { for (const d of [3, 2, 1, 0]) makeSparks(x, y, d, 20, 15, 3, 273, 0); };
+export const burst4 = (x, y) => { for (const d of [3, 2, 1, 0]) makeSparks(x, y, d, 20, 15, 3, 273, 0); };
 const centerBurst = (p, c1, c2) => {
   const x = p.rect.l + 16, y = p.rect.t + 16;
   for (const d of [0, 1, 3, 2]) { makeSparks(x, y, d, 3, 6, 5, c1, 0); makeSparks(x, y, d, 3, 6, 5, c2, 0); }
@@ -93,7 +93,7 @@ function handlePurpleBall(p) {
   const opp = projOpp(p);
   if (hits(p, opp)) { doDamage(opp, 10, p.owner); hitC(opp, p.vx, p.vy, 0); kill(p); }
 }
-function newSpin3Ball(o) {
+export function newSpin3Ball(o) {
   for (const [vx, vy] of [[0, -4], [-4, 0], [4, 0]])
     proj(o, { picID: 198, rect: R32(o.rect), vx, vy, state: 0, delay: 0, group: o.slot, proc: handleSpin3Ball });
 }
@@ -320,7 +320,7 @@ function handleNinja(me, opp) {
 }
 
 // ================= MECH =================
-function newPowerBlast(o, rect, group, armedRef) {
+export function newPowerBlast(o, rect, group, armedRef) {
   const r = rect || (() => { const x = R32(o.rect); offset(x, o.dir === 0 ? 25 : -25, 0); return x; })();
   proj(o, { picID: 568, rect: r, group: group ?? `pb${o.slot}${G.tick}`, armed: armedRef || { v: true }, state: 0, proc: handlePowerBlast });
 }
