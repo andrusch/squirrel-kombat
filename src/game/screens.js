@@ -21,7 +21,7 @@ const store = {
     try { return JSON.parse(localStorage.getItem('sk-prefs') || '{}'); } catch { return {}; }
   },
   save() {
-    localStorage.setItem('sk-prefs', JSON.stringify({ prefs: PREFS, keys: KEYS, scores: SCORES, scene: G.scene }));
+    localStorage.setItem('sk-prefs', JSON.stringify({ prefs: PREFS, keys: KEYS, scores: SCORES, scene: G.scene, muskrat: !!G.muskratUnlocked }));
   },
 };
 export const PREFS = { sound: 1, music: 1, blood: 2, difficulty: 1, time: 1 };
@@ -35,6 +35,7 @@ export function initPrefs() {
   if (d.keys && d.keys.length === 2) setKeys(d.keys);
   if (d.scores) Object.assign(SCORES, d.scores);
   if (typeof d.scene === 'number') G.scene = d.scene;
+  if (d.muskrat) G.muskratUnlocked = true;
   applyPrefs();
 }
 function applyPrefs() {
@@ -270,7 +271,7 @@ const KeysScreen = {
       if (k) {
         const [p, c] = this.waiting;
         if (k === 'KeyP') this.msg = 'Sorry, but that key is used for pause.';
-        else if (k === 'Escape') this.msg = 'Sorry, but that key is used to quit.';
+        else if (k === 'Escape') this.msg = 'Sorry, but that key is used for pause.';
         else if (KEYS.some((pk, pi) => pk.some((ks, ci) => (pi !== p || ci !== c) && ks.includes(k)))) this.msg = 'Sorry, but that key is already being used.';
         else { KEYS[p][c] = [k]; this.msg = ''; }
         this.waiting = null;
@@ -355,7 +356,7 @@ export const Selection = {
       const idx = KEYS[0].findIndex(ks => ks.includes(k));
       if (idx < 0 || this.secret[this.secret.length - 1] === idx) continue;
       this.secret.push(idx); if (this.secret.length > 6) this.secret.shift();
-      if (!G.muskratUnlocked && this.secret.join() === '0,1,2,3,5,6') { G.muskratUnlocked = true; const [x, y] = cellRect(MUSKRAT); for (let i = 0; i < 4; i++) uiSparks(x + 16, y + 16, 12, '#ffcc00'); snd(17); }
+      if (!G.muskratUnlocked && this.secret.join() === '0,1,2,3,5,6') { G.muskratUnlocked = true; store.save(); const [x, y] = cellRect(MUSKRAT); for (let i = 0; i < 4; i++) uiSparks(x + 16, y + 16, 12, '#ffcc00'); snd(17); }
     }
     for (const b of this.bounce) { b.x += b.v; if (b.x <= 272 || b.x >= 336) b.v = -b.v; }
     if (wasPressed('Enter') || wasPressed('NumpadEnter')) { snd(16); this.start(); }
@@ -473,30 +474,38 @@ const Fight = {
     go(Ladder);
   },
   tick() {
-    if (isMoveListOpen()) { tickMoveList(); return; }      // Esc/M close the list, back to the paused fight
+    if (isMoveListOpen()) {      // M closes the list, back to the pause menu; Esc goes straight back to the fight
+      tickMoveList();
+      if (!isMoveListOpen() && wasPressed('Escape')) togglePause();
+      return;
+    }
     if (fightState.paused) {
+      if (wasPressed('KeyX')) { togglePause(); return go(Selection); }
       const who = wasPressed('KeyM') ? 0 : wasPressed('KeyN') && G.numPlayers === 2 ? 1 : -1;
       const s = who >= 0 && G.sprites[who];
-      if (s && s.ch >= 0) { openMoveList(s.ch, who); return; }
+      if (s && s.ch >= 0) { openMoveList(s.ch, who, 'Esc back to fight  •  M pause menu'); return; }
     }
-    if (wasPressed('KeyP') || wasPressed('Pause')) togglePause();
-    if (wasPressed('Escape')) { fightState.paused = false; G.paused = false; return go(Selection); }
+    if (wasPressed('KeyP') || wasPressed('Pause') || wasPressed('Escape')) togglePause();
     fightTick();
   },
   render(g) {
     renderFight(g);
     if (isMoveListOpen()) { renderMoveList(g); drawCursor(g); return; }
     if (fightState.paused) {
-      g.fillStyle = 'rgba(0,0,0,0.8)'; g.fillRect(220, 268, 200, G.numPlayers === 2 ? 38 : 22);
-      text(g, 'M: move list' + (G.numPlayers === 2 ? ' (P1)' : ''), 320, 284, { size: 12, align: 'center' });
-      if (G.numPlayers === 2) text(g, 'N: move list (P2)', 320, 300, { size: 12, align: 'center' });
+      const lines = ['Esc / P: back to the fight', ...(G.numPlayers === 2 ? ['M: move list (P1)', 'N: move list (P2)'] : ['M: move list']), this.tournament ? 'X: quit tournament' : 'X: quit fight'];
+      g.fillStyle = 'rgba(0,0,0,0.8)'; g.fillRect(220, 268, 200, 6 + 16 * lines.length);
+      lines.forEach((l, i) => text(g, l, 320, 284 + 16 * i, { size: 12, align: 'center' }));
     }
   },
 };
 
 // ================= WIN SCREEN (DoWinScreen) =================
 const WinScreen = {
-  enter() { this.y = 480; this.t = 0; },
+  enter() {
+    this.y = 480; this.t = 0;
+    this.unlocked = !G.muskratUnlocked;      // not in the original: winning also unlocks the secret fighter
+    if (this.unlocked) { G.muskratUnlocked = true; store.save(); }
+  },
   tick() {
     this.t++; this.y -= 0.6;
     if ((this.t > 60 && (mouse.clicked || anyPressed())) || this.y < -STORY.length * 30) go(EnterScore, Selection);
@@ -506,6 +515,12 @@ const WinScreen = {
     g.save(); g.beginPath(); g.rect(240, 0, 400, 480); g.clip();
     STORY.forEach((l, i) => text(g, l, 440, this.y + i * 30, { size: 14, align: 'center' }));
     g.restore();
+    if (this.unlocked) {
+      g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(12, 420, 220, 44); g.strokeStyle = '#ffcc00'; g.strokeRect(12.5, 420.5, 219, 43);
+      drawCicn(g, CHARS[MUSKRAT].pic, 20, 426);
+      text(g, 'MILITARY MUSKRAT', 142, 438, { size: 13, align: 'center', color: '#ffcc00' });
+      text(g, 'UNLOCKED!', 142, 455, { size: 13, align: 'center', color: '#ffcc00' });
+    }
   },
 };
 
@@ -575,4 +590,10 @@ const Credits = {
 export function debugFight(chosen, { mode = 0, scene = 0, players = 1 } = {}) {
   G.chosen = chosen.slice(); G.playMode = mode; G.scene = scene; G.numPlayers = players;
   beginFight(false);
+}
+// Debug helper: jump to the last match of a tournament.
+export function debugWin(ch) {
+  G.numPlayers = 1; G.playMode = 2; G.chosen = [ch, 0, 0, 0];
+  initTournament(); T.place = T.opp.length - 1; G.chosen[1] = T.opp[T.place]; G.scene = 1;
+  beginFight(true);
 }

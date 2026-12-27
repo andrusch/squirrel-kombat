@@ -30,10 +30,10 @@ function rowsFor(ch) {
 const SAVED_KEYS = ['scene', 'playMode', 'numPlayers', 'chosen', 'life', 'score', 'sfxVolume', 'sprites', 'sparks', 'quakes',
   'plats', 'elevator', 'cams', 'cam', 'camFollow', 'split', 'roundOver', 'tick'];
 
-export function openMoveList(ch, player = 0) {
+export function openMoveList(ch, player = 0, closeHint = 'Esc / M close') {
   M.saved = Object.fromEntries(SAVED_KEYS.map(k => [k, G[k]]));
   M.saved.chosen = G.chosen.slice(); M.saved.life = G.life.slice(); M.saved.score = G.score.slice();
-  M.open = true; M.ch = ch; M.row = 8; M.p = player;
+  M.open = true; M.ch = ch; M.row = 8; M.p = player; M.closeHint = closeHint;
   G.sfxVolume = 0.35;
   snd(19);
   resetDemo();
@@ -218,5 +218,5 @@ export function renderMoveList(g) {
   const legend = { size: 10, align: 'center', color: '#e88', bold: false, max: 610 };
   text(g, `Left: ${k(0)}     Right: ${k(2)}     Jump: ${k(1)}`, 320, 424, legend);
   text(g, `Punch: ${k(3)}     Kick: ${k(4)}     Uppercut: ${k(5)}     Spin Kick: ${k(6)}`, 320, 440, legend);
-  text(g, '▲▼ choose move  •  ◀▶ change fighter  •  T switch player  •  Esc / M close', 320, 460, { size: 10, align: 'center', color: '#a66', bold: false });
+  text(g, `▲▼ choose move  •  ◀▶ change fighter  •  T switch player  •  ${M.closeHint}`, 320, 460, { size: 10, align: 'center', color: '#a66', bold: false });
 }

@@ -34,14 +34,14 @@ No environment variables or services are needed. Preferences, key bindings and h
 | Uppercut | Space | Num 0 (or /) |
 | Spin kick | Q | Num 7 (or U) |
 
-P pauses, Esc returns to character select. While paused, M opens your fighter's move list (N for player 2). On character select, click a fighter's ? badge or press M for the same list.
+P or Esc pauses and unpauses. While paused, M opens your fighter's move list (N for player 2) and X quits to character select. In the move list, Esc goes straight back to the fight and M returns to the pause menu. On character select, click a fighter's ? badge or press M for the same list.
 
 Combos: Uppercut→Punch = Throw, Uppercut→Jump = Power Slam, Jump→Kick = Flying Side Kick, Jump→Spin = Jump Spin Kick.
 Special moves are 3–5 key sequences per fighter (see `re/specs/input.md`). Left/right in a sequence work in either direction.
 
 Secrets from the original:
 - Type **FIREMONKEY** on the title screen to toggle Super Blood.
-- On character select, press **A W D S Space Q** to unlock Military Muskrat.
+- On character select, press **A W D S Space Q** to unlock Military Muskrat. Winning the tournament unlocks him too (new in this version), and the unlock is saved in the browser.
 
 ## How it was made
 
@@ -83,6 +83,7 @@ Character select and the tournament pick up new fighters automatically.
 - George can leave Drive By with kick, uppercut or spin. In the original only being hit ended it.
 - Player 2 gets laptop-friendly alternate keys.
 - **Volt** is a new fighter: a recolored Speedy with specials remixed from Speedy, Mech and Ed. The tournament is 13 matches instead of 12 to include him.
+- Esc pauses instead of quitting the fight.
 - All 5 arenas and all 11 original fighters are available. The archive contains the registered copy, so the demo limits don't apply.
 
 Squirrel Kombat © 1999 Monkey Farm Software. This is a fan preservation port.
