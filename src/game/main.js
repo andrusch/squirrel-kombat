@@ -3,7 +3,7 @@
 import { loadAll } from './assets.js';
 import { beginTick, attachMouse, beginMouseTick, setGameKeys } from './input.js';
 import { G } from './engine.js';
-import { go, tick, render, Boot, initPrefs, debugFight } from './screens.js';
+import { go, tick, render, Boot, initPrefs, debugFight, debugWin } from './screens.js';
 import { doSpecialMove } from './player.js';
 import { KEYS } from './player.js';
 import { fightState } from './fight.js';
@@ -20,7 +20,7 @@ export async function start(canvas, onProgress) {
   initPrefs();
   setGameKeys(KEYS.flat(2));
   canvas.focus();
-  if (process.env.NODE_ENV !== 'production') { window.__G = G; window.__sk = { debugFight, doSpecialMove, tick, fightState }; }
+  if (process.env.NODE_ENV !== 'production') { window.__G = G; window.__sk = { debugFight, debugWin, doSpecialMove, tick, fightState }; }
   go(Boot);
 
   let raf = 0, last = performance.now(), acc = 0;
